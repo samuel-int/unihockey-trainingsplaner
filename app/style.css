@@ -226,3 +226,15 @@ body.dragmode { user-select: none; -webkit-user-select: none; cursor: grabbing; 
 .cal-d.fsel { outline: 2px solid #e0a100; outline-offset: -1px; }
 .ferhint { background: var(--ferbg); border-left: 5px solid #e0a100; }
 .ferwarn, .ferline { color: var(--gfg); }
+
+/* Mehr Kontrast: Übungsblöcke, Bibliothekskarten und Saisonwochen tragen ihre Typ- bzw. Block-Farbe als zarte Fläche, kräftigeren Rand und farbigen Aufklapp-Knopf.
+   Trainingskarten (.tcard) bleiben neutral, damit «abgeschlossen» (pastellgrün) eindeutig bleibt. */
+:root { --tint: 13%; --tintline: 45%; }
+@media (prefers-color-scheme: dark) { :root { --tint: 22%; --tintline: 60%; } }
+.item:not(.tcard), .lcard, .week[style] { border-left-width: 8px; background: var(--card); background: color-mix(in srgb, var(--c) var(--tint), var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) var(--tintline), transparent), 0 1px 2px rgba(0, 0, 0, .06); }
+.item:not(.tcard) .athbox, .item:not(.tcard) .cxbox, .item:not(.tcard) .expl.open { background: var(--card); }
+.item:not(.tcard) input, .item:not(.tcard) textarea, .item:not(.tcard) select { background: var(--card); }
+.item:not(.tcard) .name:not(.ro) { background: transparent; }
+.item:not(.tcard) .tog { min-width: 30px; min-height: 30px; align-self: center; border-radius: 8px; background: var(--c); color: #fff; font-size: .95rem; }
+.item:not(.tcard) .regelbox { background: var(--card); }
+.week.hol[style] { background: var(--card); }
