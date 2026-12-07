@@ -514,7 +514,7 @@ function chainCrumbs(ch) {
     if (ty === 'k') { const tm = teamById(a); out.push(['Teams', '/teams'], [tm ? tm.name : 'Mannschaft', href]); }
     else if (ty === 'c') out.push(['Kalender', href]); else if (ty === 's') out.push(['Saison', href]); else if (ty === 'n') out.push(['Neues Training', href]);
     else if (ty === 't') { const t = getT(a), tm = t && teamOf(t); if (!i && tm) out.push([tm.name, '/team/' + tm.id]); out.push([t ? trainingLabel(t) : 'Training', href]); }
-    else if (ty === 'b') { const st = stageById(a); out.push(['RTP', '/rtp'], [st ? st.name : a, '/rtp', a], ['Block ' + b, href]); }
+    else if (ty === 'b') { const st = stageById(a); out.push(['Pläne', '/rtp'], [st ? st.name : a, '/rtp', a], ['Block ' + b, href]); }
     else if (ty === 'x') { const e = libGet(tokKey(a)); if (!i) out.push(['Bibliothek', '/lib']); out.push([e ? e.name : 'Übung', href]); }
   });
   return ch.length && 'kbx'.includes(ch[0][0]) ? out : [TR, ...out];
@@ -527,7 +527,7 @@ function trailOf() {
   if (p[0] === 'cal') return [...par([TR]), ['Kalender']];
   if (p[0] === 'season') return fl ? [...par([TR]), ['Neues Training', mk('/new', ch, seed)], ['Tag wählen']] : [...par([TR]), ['Saison']];
   if (p[0] === 'new') return [...par([TR]), ['Neues Training']];
-  if (p[0] === 'plan') return [...par([TR]), ['Ganzen Block planen']];
+  if (p[0] === 'plan') return [...par([TR]), ['Block planen']];
   if (p[0] === 'ferien') return [...par([TR]), ['Ferien']];
   if (p[0] === 'teams') return [['Teams']];
   if (p[0] === 'team') {
@@ -551,8 +551,8 @@ function trailOf() {
   if (p[0] === 'rtp') {
     const st = stageById(p[1]), b = st && st.blocks.find(x => x.nr === +p[2]);
     if (fl) return [...par([TR]), ['Neues Training', mk('/new', ch, seed)], ['Schritt ' + (b ? 2 : 1) + ' von 2']];
-    if (b) return [...(up || [['RTP', '/rtp'], [st.name, '/rtp', st.id]]), ['Block ' + b.nr]];
-    return [['RTP']];
+    if (b) return [...(up || [['Pläne', '/rtp'], [st.name, '/rtp', st.id]]), ['Block ' + b.nr]];
+    return [['Pläne']];
   }
   if (p[0] === 'admin') return [['Mehr', '/more'], ['Verein']];
   if (p[0] === 'clubsetup') return [['Mehr', '/more'], ['Verein einrichten']];
@@ -569,12 +569,12 @@ const head = (title, back, right = '', sub = '', bar = '') => `<header class="to
 // Kontextleiste: laufender Ablauf (Neues Training) oder Auswahlmodus (Übung für ein Training) – immer sichtbar und abbrechbar
 function ctxBar(step) {
   const f = S.flow, pt = S.pick && getT(S.pick);
-  if (step === 'plan') return `<div class="ctx"><span class="grow"><b>Ganzen Block planen</b><br>Schritt ${arguments[1]} von 3: ${['Mannschaft und Block wählen', 'Starttermin wählen', 'Vorschau prüfen und anlegen'][arguments[1] - 1]}</span><button class="btn sm" data-a="planCancel">Abbrechen</button><div class="steps">${[1, 2, 3].map(i => `<i class="${i <= arguments[1] ? 'on' : ''}"></i>`).join('')}</div></div>`;
+  if (step === 'plan') return `<div class="ctx"><span class="grow"><b>Block planen</b><br>Schritt ${arguments[1]} von 3: ${['Mannschaft und Block wählen', 'Starttermin wählen', 'Vorschau prüfen und anlegen'][arguments[1] - 1]}</span><button class="btn sm" data-a="planCancel">Abbrechen</button><div class="steps">${[1, 2, 3].map(i => `<i class="${i <= arguments[1] ? 'on' : ''}"></i>`).join('')}</div></div>`;
   if (step === 'end') return `<div class="ctx"><span class="grow"><b>${isMatch(getT(route().p[1])) ? 'Wettkampf' : 'Training'} abschliessen</b><br>Schritt ${arguments[1]} von 2: ${['Anwesenheit', 'Reflexion'][arguments[1] - 1]}</span><button class="btn sm" data-a="endLater">Später</button><div class="steps">${[1, 2].map(i => `<i class="${i <= arguments[1] ? 'on' : ''}"></i>`).join('')}</div></div>`;
   if (pt) return `<div class="ctx"><span class="grow">Übung wählen für <b>${esc(pt.title)}</b></span><button class="btn sm" data-a="pickCancel">Abbrechen</button></div>`;
   if (!f) return '';
   const rtp = f.k === 'rtp', n = step === 'train' ? 2 : 1;
-  return `<div class="ctx"><span class="grow"><b>Neues Training${rtp ? ' aus dem RTP' : ' über die Saison'}</b>${flowFor()}<br>${rtp ? `Schritt ${n} von 2: ${n === 1 ? 'Block wählen' : 'Training wählen'}` : 'Tippe bei einem Tag auf «+»'}</span><button class="btn sm" data-a="flowCancel">Abbrechen</button>${rtp ? `<div class="steps"><i class="on"></i><i class="${n === 2 ? 'on' : ''}"></i></div>` : ''}</div>`;
+  return `<div class="ctx"><span class="grow"><b>Neues Training${rtp ? ' aus dem Plan' : ' über die Saison'}</b>${flowFor()}<br>${rtp ? `Schritt ${n} von 2: ${n === 1 ? 'Block wählen' : 'Training wählen'}` : 'Tippe bei einem Tag auf «+»'}</span><button class="btn sm" data-a="flowCancel">Abbrechen</button>${rtp ? `<div class="steps"><i class="on"></i><i class="${n === 2 ? 'on' : ''}"></i></div>` : ''}</div>`;
 }
 const flowFor = () => { const f = { ...S.seed, ...(S.flow || {}) }, tm = teamById(f.team); return (tm ? ` · ${esc(tm.name)}` : '') + (f.date ? ` · ${fmtDate(f.date)}` : ''); };
 const doneBar = h => S.done && S.done.h.split('?')[0] === h ? `<div class="card okbar"><span class="grow">✓ ${esc(S.done.text)}</span>${S.done.undo ? '<button class="btn sm" data-a="doneUndo">Rückgängig</button>' : ''}<button class="btn sm" data-a="doneX" aria-label="Schliessen">✕</button></div>` : '';
@@ -608,7 +608,7 @@ function viewHome() {
     ${S.sel ? `<div class="card selbar row"><b>${S.sel.size} ausgewählt</b><button class="btn sm" data-a="selAll">Alle</button><button class="btn sm danger" data-a="delSel" ${S.sel.size ? '' : 'disabled'}>Löschen</button><button class="btn sm" data-a="selMode">Fertig</button></div>` : `<div class="row"><span class="small muted grow">${ts.length} Training${ts.length === 1 ? '' : 's'}</span><button class="btn sm" data-a="selMode">Auswählen</button></div>`}
     ${ts.length ? [...groups].map(([k, g]) => `<div class="row ghead"><h2>${esc(gtitle(g))} <span class="muted small">(${g.length})</span></h2><button class="btn sm" data-a="grp" data-k="${esc(k)}" aria-label="Block-Aktionen">⋯ Block</button></div>${g.map(card).join('')}`).join('') : '<p class="muted center">Für diese Mannschaft gibt es noch keine Trainings.</p>'}` : `
     <div class="card empty"><h2>Willkommen 👋</h2><p>Plane Trainings nach den Rahmentrainingsplänen (RTP) von swiss unihockey – mit eigener Goalie-Spur, Hallenmodus und Saisonplanung. Alles bleibt auf deinem Gerät, ohne Login.</p>
-    <p><button class="btn pri" data-a="newT" data-team="">Erstes Training erstellen</button>${isHelperDevice() ? '' : ' <a class="btn" href="#/teams">Mannschaft anlegen</a>'}</p><p class="small muted">Du wählst, ob du mit dem RTP, der Saisonplanung oder einem leeren Training startest.</p></div>`);
+    <p><button class="btn pri" data-a="newT" data-team="">Erstes Training erstellen</button>${isHelperDevice() ? '' : ' <a class="btn" href="#/teams">Mannschaft anlegen</a>'}</p><p class="small muted">Du wählst, ob du mit dem Plan, der Saisonplanung oder einem leeren Training startest.</p></div>`);
 }
 
 // ---------- Blättern zwischen den Trainings ----------
@@ -675,7 +675,7 @@ function viewEdit(t) {
       <label>Ausbildungsziel: Die Spieler*innen können …<textarea data-b="t:ziel" rows="3">${esc(t.ziel)}</textarea></label>
       <label>Nebenschwerpunkt<textarea data-b="t:sec" rows="2">${esc(t.sec)}</textarea></label>
       <label>Notizen (Material, Regel-Fokus, Absenzen …)<textarea data-b="t:notes" rows="2">${esc(t.notes)}</textarea></label>
-      ${t.rtp ? `<p class="small"><a href="#${kid('/rtp/' + t.rtp.stage + '/' + t.rtp.block)}">→ RTP-Block ${t.rtp.block} ansehen</a></p>` : ''}</details></div>
+      ${t.rtp ? `<p class="small"><a href="#${kid('/rtp/' + t.rtp.stage + '/' + t.rtp.block)}">→ Plan-Block ${t.rtp.block} ansehen</a></p>` : ''}</details></div>
   <div class="row sum"><span id="sum">${sumHtml(t)}</span><span class="grow"></span><button class="btn sm" data-a="togAll">${t.items.every(i => S.open.has(i.id)) && t.items.length ? 'Alle zuklappen' : 'Alle aufklappen'}</button></div>
   ${t.items.map((it, i) => itemCard(t, it, i)).join('') || '<p class="muted center">Noch keine Blöcke.</p>'}
   <div class="row wrap"><button class="btn pri" data-a="pick">+ Aus Bibliothek</button><button class="btn" data-a="newEx">+ Neue eigene Übung</button><button class="btn gbtn" data-a="addG">+ Goalie-Übung</button></div>
@@ -725,9 +725,9 @@ function rtpSummary(t, mode) {
   const secTxt = sec && [sec.sp, sec.ef].filter(Boolean).length ? [sec.sp, sec.ef].filter(Boolean).join(' · ') : '';
   const inner = `${m.ef ? `<div class="small muted">Erscheinungsform</div><p class="rs-v">${esc(m.ef)}</p>` : ''}${m.sp ? `<div class="small muted">Schwerpunkt</div><p class="rs-v"><b>${esc(m.sp)}</b></p>` : ''}${ziel ? `<div class="small muted">Ausbildungsziel</div><p class="rs-v">${ziel}</p>` : ''}${regel.length ? `<div class="small muted">Regel-Fokus</div><p class="rs-v">${regel.map(esc).join(', ')}</p>` : ''}${secTxt ? `<p class="small muted rs-sec">Nebenschwerpunkt: ${esc(secTxt)}</p>` : ''}`;
   if (!inner) return '';
-  const title = `<span class="dot" style="background:${efColor(m.ef)}"></span>Überblick: ${esc(m.sp || m.ef || 'RTP-Block')}`;
+  const title = `<span class="dot" style="background:${efColor(m.ef)}"></span>Überblick: ${esc(m.sp || m.ef || 'Plan-Block')}`;
   if (mode === 'edit') return `<details class="card rtpsum" ${S.sumClosed ? '' : 'open'}><summary>${title}</summary>${inner}</details>`;
-  return `<div class="card rtpsum"><b class="rs-h"><span class="dot" style="background:${efColor(m.ef)}"></span>Überblick RTP-Block ${esc(b.nr)}</b>${inner}</div>`;
+  return `<div class="card rtpsum"><b class="rs-h"><span class="dot" style="background:${efColor(m.ef)}"></span>Überblick Plan-Block ${esc(b.nr)}</b>${inner}</div>`;
 }
 
 // ---------- Ansicht: Übersicht (lesen/drucken) ----------
@@ -763,10 +763,10 @@ function viewRun(t) {
   const r = S.run, it = t.items[r.i], ty = TYPES[it.type] || TYPES.sonst, nx = t.items[r.i + 1];
   return `<div class="run" style="--c:${ty[1]}">${crumbBar(true)}<div class="row runtop"><a class="btn sm" href="#${kid('/t/' + t.id)}" data-a="runExit">✕ Beenden</a><span class="grow center">${r.i + 1} / ${t.items.length}</span><span class="muted">${esc(ty[0])}</span></div>
     <div class="dots">${t.items.map((x, i) => `<i data-a="runGo" data-i="${i}" class="${i === r.i ? 'cur' : i < r.i ? 'done' : ''}" style="flex:${+x.min || 1}"></i>`).join('')}</div>
-    ${r.i === 0 && !r.started ? reflPrevCard(t) + rtpSummary(t) + matCard(t) + attLink(t) : ''}
     <h1 class="runname">${esc(it.name || ty[0])}</h1>${regelBox(t, it)}
     <div class="clock ${r.left < 0 ? 'over' : ''}" id="clock">${mmss(r.left)}</div>
     <div class="row center"><button class="btn pri big" data-a="runTog">${r.on ? '❚❚ Pause' : '▶ Start'}</button><button class="btn" data-a="runReset">↺</button></div>
+    ${r.i === 0 && !r.started ? reflPrevCard(t) + rtpSummary(t) + matCard(t) + attLink(t) : ''}
     ${it.ath ? `<div class="card">${athHtml(it.ath)}</div>` : ''}${itemUtp(it, t) ? `<div class="card">${explain(itemUtp(it, t), itemEx(it, t), 'run:' + it.id)}</div>` : ''}${it.desc ? `<div class="card"><p>${nl2br(it.desc)}</p></div>` : ''}${it.coach ? `<div class="card"><b>Coaching</b><p>${nl2br(it.coach)}</p></div>` : ''}
     ${goalieHtml(it.g, true)}
     ${nx ? `<p class="muted center small">Als Nächstes: <b>${esc(nx.name || (TYPES[nx.type] || TYPES.sonst)[0])}</b> (${esc(nx.min)}′)</p>` : '<p class="muted center small">Letzter Block</p>'}
@@ -816,13 +816,13 @@ function viewLibItem(e) {
   if (e.src === 'goalie') body = `<div class="card"><p>${esc(e.desc)}</p><b>Coaching-Punkte</b><ul>${e.coach.map(c => `<li>${esc(c)}</li>`).join('')}</ul>${e.vari ? `<p><b>Variationen:</b> ${esc(e.vari)}</p>` : ''}<p class="small muted">Material: ${esc(e.mat)} · ca. ${e.min} Min. · ${esc(G.cats[e.cat])}</p></div>`;
   else if (e.src === 'custom') body = `<div class="card">${e.desc ? `<p>${nl2br(e.desc)}</p>` : '<p class="muted">Keine Beschreibung.</p>'}${[['mat', 'Material'], ['coach', 'Keypoints'], ['fragen', 'Coachingfragen'], ['leichter', 'Erleichtern'], ['schwerer', 'Erschweren'], ['vari', 'Variieren']].map(([k, l]) => e[k] ? `<p><b>${l}:</b><br>${nl2br(e[k])}</p>` : '').join('')}${e.goalie ? `<div class="gbox"><b>🧤 Goalie</b><p>${nl2br(e.goalie)}</p></div>` : ''}</div>
     <div class="row"><a class="btn" href="#${kid('/lib/edit/' + e.id)}">Bearbeiten</a><button class="btn danger" data-a="delC" data-id="${e.id}">Löschen</button></div>`;
-  else body = `${lu ? (lx ? `<div class="card"><b>Erklärung</b><div class="exb">${exBody(lx)}</div>${exLinks(lu, lx)}<p class="small muted nomargin">Quelle: swiss unihockey, Unihockey-Trainingsplaner</p></div>` : `<div class="card">${utpBtn(lu, 'block')}<p class="small muted nomargin">Offizielle Beschreibung, Skizze und Video bei swiss unihockey. Öffnet in einem neuen Tab.</p></div>`) : ''}${e.params ? `<div class="card"><b>Vorgaben aus dem RTP</b>${e.params.map(p => `<div class="small muted" style="margin-top:10px">${esc(p.st)}${p.faktor ? ' · ' + esc(p.faktor) : ''}</div>${athHtml(athData(p))}`).join('')}</div>` : ''}${norm(e.name) === 'swiss way warm up' && SWD ? `<div class="card"><b>Auswahl pro Training</b><p class="small">Beim Hinzufügen steht in der Beschreibung, welche Übungen des Swiss Way Warm-ups an diesem Tag dran sind (Teil 1 Sensorik, Teil 2 Bewegungsvorbereitung, Teil 3 Bewegungskontrolle passend zum Athletik-Schwerpunkt). Jedes Training bekommt eine andere Auswahl; im Training gibt es «Andere Auswahl».</p></div>` : ''}
+  else body = `${lu ? (lx ? `<div class="card"><b>Erklärung</b><div class="exb">${exBody(lx)}</div>${exLinks(lu, lx)}<p class="small muted nomargin">Quelle: swiss unihockey, Unihockey-Trainingsplaner</p></div>` : `<div class="card">${utpBtn(lu, 'block')}<p class="small muted nomargin">Offizielle Beschreibung, Skizze und Video bei swiss unihockey. Öffnet in einem neuen Tab.</p></div>`) : ''}${e.params ? `<div class="card"><b>Vorgaben aus dem Plan</b>${e.params.map(p => `<div class="small muted" style="margin-top:10px">${esc(p.st)}${p.faktor ? ' · ' + esc(p.faktor) : ''}</div>${athHtml(athData(p))}`).join('')}</div>` : ''}${norm(e.name) === 'swiss way warm up' && SWD ? `<div class="card"><b>Auswahl pro Training</b><p class="small">Beim Hinzufügen steht in der Beschreibung, welche Übungen des Swiss Way Warm-ups an diesem Tag dran sind (Teil 1 Sensorik, Teil 2 Bewegungsvorbereitung, Teil 3 Bewegungskontrolle passend zum Athletik-Schwerpunkt). Jedes Training bekommt eine andere Auswahl; im Training gibt es «Andere Auswahl».</p></div>` : ''}
     <div class="card"><label>🎒 Material (wird beim Hinzufügen ins Training übernommen)<input data-b="n:${esc(e.key)}:mat" value="${esc(nt.mat)}" placeholder="z.B. Hütchen, Bälle, Leibchen"></label>
     <label>Eigene Beschreibung / Notizen<textarea data-b="n:${esc(e.key)}:desc" rows="4" placeholder="Ablauf, Skizze in Worten, Erfahrungen …">${esc(nt.desc)}</textarea></label>
     ${e.kind !== 'athletik' ? `<label>🧤 Goalie-Hinweis zu dieser Übung<textarea data-b="n:${esc(e.key)}:goalie" rows="2" placeholder="${esc(goalieFocus(e.kind, [...e.sps][0], [...e.efs][0]))}">${esc(nt.goalie)}</textarea></label>` : ''}
     ${lu ? '<p class="small muted">Deine Notizen werden beim Hinzufügen ins Training übernommen.</p></div>' : `<p class="small muted">Die offizielle Beschreibung mit Skizze/Video findest du im Unihockey-Trainingsplaner (UTP): Bibliothek → nach dem Namen suchen. Deine Notizen werden beim Hinzufügen ins Training übernommen.</p>
     <button class="btn" data-a="utp" data-n="${esc(e.name)}">Name kopieren &amp; UTP öffnen</button></div>`}
-    ${e.uses.size ? `<div class="card"><b>Vorkommen im RTP</b>${usesHtml(e)}</div>` : ''}`;
+    ${e.uses.size ? `<div class="card"><b>Vorkommen im Plan</b>${usesHtml(e)}</div>` : ''}`;
   return head(pt ? 'Übung ansehen' : 'Übung', '/lib', '', pt ? `für: <b>${esc(pt.title)}</b>` : '', ctxBar()) + `<div class="card item" style="--c:${ty[1]}"><h2 class="nomargin">${esc(e.name)}</h2>
     <div class="chips">${chip(ty[0], ty[1])}${[...e.stages].map(s => chip(s)).join('')}${[...(e.faktoren || [])].map(s => chip(s)).join('')}</div>
     ${e.src === 'custom' && e.efs.size ? `<p class="small">Erscheinungsform: ${esc([...e.efs].join('; '))}</p>` : ''}${[...e.sps].length && (e.src === 'rtp' || e.src === 'custom') ? `<p class="small">Schwerpunkte: ${esc([...e.sps].join(', '))}</p>` : ''}${reflHint(e.key)}</div>${body}
@@ -832,7 +832,7 @@ function viewLibItem(e) {
 // Pflicht: Name, Stufe(n), Erscheinungsform(en), Schwerpunkt(e), Keypoints, Coachingfragen. Gespeichert wird erst, wenn alles ausgefüllt ist.
 // S.form (die Übung im Formular) und S.fx (Hilfszustand: bad = fehlende Felder, allSp = alle Schwerpunkte zeigen, tid = Training, adopt = Block, der zur eigenen Übung wird)
 // bleiben über Neuzeichnen (Chips) erhalten, solange die Adresse gleich bleibt (S.formKey); render() verwirft sie beim Verlassen.
-const EX_REQ = { name: 'Bitte einen Namen eingeben', stages: 'Wähle mindestens eine Stufe', efs: 'Wähle mindestens eine Erscheinungsform', sps: 'Wähle mindestens einen Schwerpunkt', coach: 'Keypoints fehlen', fragen: 'Coachingfragen fehlen' };
+const EX_REQ = { name: 'Gib einen Namen ein', stages: 'Wähle mindestens eine Stufe', efs: 'Wähle mindestens eine Erscheinungsform', sps: 'Wähle mindestens einen Schwerpunkt', coach: 'Keypoints fehlen', fragen: 'Coachingfragen fehlen' };
 const exBlank = t => ({ id: null, name: '', kind: 'gp', stages: [t ? t.stage : DB.stage], efs: t && t.ef ? [efCanon(t.ef)] : [], sps: t && t.sp ? [t.sp] : [], min: 15, mat: '', desc: '', coach: '', fragen: '', leichter: '', schwerer: '', vari: '', goalie: '' });
 function formEnsure(init, tid) { const h = route().path; if (!S.form || S.formKey !== h) { S.form = init(); S.fx = { bad: {}, allSp: false, tid: tid || '', adopt: '' }; S.formKey = h; } return S.form; }
 const exMissing = f => { const m = {}; if (!String(f.name).trim()) m.name = 1; if (!f.stages.length) m.stages = 1; if (!f.efs.length) m.efs = 1; if (!f.sps.length) m.sps = 1; if (!String(f.coach).trim()) m.coach = 1; if (!String(f.fragen).trim()) m.fragen = 1; return m; };
@@ -845,7 +845,7 @@ function exForm(f, tid) {
     <div class="fgrp${bad('stages')}"><div class="flab">Stufe(n) ${star}</div><div class="chips">${chipRow(R.stages.map(s => s.id), f.stages, 'cStage')}</div>${msg('stages')}</div>
     <div class="fgrp${bad('efs')}"><div class="flab">Erscheinungsform(en) ${star}</div><div class="chips wrapt">${chipRow(efOpts, f.efs, 'cEf')}</div>${msg('efs')}</div>
     <div class="fgrp${bad('sps')}"><div class="flab">Schwerpunkt(e) ${star}</div>
-      ${spList.length ? `<div class="chips wrapt">${chipRow(spList, f.sps, 'cSp')}</div>` : '<p class="small muted nomargin">Wähle zuerst Stufe und Erscheinungsform: dann erscheinen die passenden Schwerpunkte aus dem RTP.</p>'}
+      ${spList.length ? `<div class="chips wrapt">${chipRow(spList, f.sps, 'cSp')}</div>` : '<p class="small muted nomargin">Wähle zuerst Stufe und Erscheinungsform: dann erscheinen die passenden Schwerpunkte aus dem Plan.</p>'}
       <button class="btn sm" data-a="cSpAll">${fx.allSp ? 'Nur passende anzeigen' : 'Weitere anzeigen'}</button>${msg('sps')}</div>
     <label class="${bad('coach').trim()}">Keypoints ${star}<textarea data-b="c:coach" rows="3">${esc(f.coach)}</textarea>${msg('coach')}</label>
     <label class="${bad('fragen').trim()}">Coachingfragen ${star}<textarea data-b="c:fragen" rows="3">${esc(f.fragen)}</textarea>${msg('fragen')}</label>
@@ -873,10 +873,10 @@ function viewRtp() {
   const gbox = `<div class="gbox card"><b>🧤 Goalie-Ausbildung ${esc(st.id)}: ${esc(gc.title)}</b><ul class="small">${gc.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>`;
   return head('Rahmentrainingsplan', null, '', S.flow ? 'Neues Training · Stufe und Block wählen' : 'Stufe wählen, dann Block ansehen', ctxBar('block')) + `<div class="chips">${R.stages.map(s => `<button class="chip ${s.id === st.id ? 'sel' : ''}" data-a="stage" data-k="${s.id}">${s.id}</button>`).join('')}</div>
   <div class="card"><h2 class="nomargin">${esc(st.name)}${st.draft ? ' <span class="chip">Arbeitsstand</span>' : ''}</h2><p class="muted small">${esc(st.annahme)}</p>
-    <details><summary>Hinweise zum RTP</summary><ul class="small">${R.hints.map(h => `<li>${esc(h)}</li>`).join('')}</ul>
+    <details><summary>Hinweise zum Plan</summary><ul class="small">${R.hints.map(h => `<li>${esc(h)}</li>`).join('')}</ul>
       ${st.notes.map(n => `<b>${esc(n.title)}</b>${n.text.map(x => `<p class="small">${esc(x)}</p>`).join('')}`).join('')}
       ${Object.keys(R.glossary || {}).length ? `<b>Termine &amp; Abkürzungen</b><ul class="small">${Object.entries(R.glossary).map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>` : ''}</details>
-    <details><summary>Farbskala Erscheinungsformen</summary>${R.efs.teta.map(e => `<div class="small"><span class="dot" style="background:${efColor(e)}"></span>${esc(e)}</div>`).join('')}<p class="small muted">Athletik: ${R.efs.athletik.map(esc).join(' · ')}</p></details></div>
+    <details><summary>Farben der Erscheinungsformen (Spielsituationen)</summary>${R.efs.teta.map(e => `<div class="small"><span class="dot" style="background:${efColor(e)}"></span>${esc(e)}</div>`).join('')}<p class="small muted">Athletik: ${R.efs.athletik.map(esc).join(' · ')}</p></details></div>
   ${S.flow ? '' : gbox}
   <h2>Trainingsblöcke</h2>${st.blocks.map(b => `<a class="card item" style="--c:${efColor(b.main.ef)}" href="#${kid('/rtp/' + st.id + '/' + b.nr)}"><div class="row"><b>Block ${b.nr} · ${esc(b.main.sp || b.main.ef)}</b><span class="muted small nowrap">${esc(b.monat || b.phase)}</span></div>
     <div class="small muted">${esc(b.main.sp ? b.main.ef : b.main.ziel)}${b.weeks.length ? ` · Woche ${b.weeks[0].w}–${b.weeks[b.weeks.length - 1].w}` : ''}${b.sec && b.sec.sp ? ` · Neben: ${esc(b.sec.sp)}` : ''}</div></a>`).join('')}${S.flow ? gbox : ''}`;
@@ -889,7 +889,7 @@ function viewBlock(st, b) {
   const ev = [...b.events, ...b.weeks.flatMap(w => w.events.map(e => `W${w.w}: ${e}`))];
   const weeks = st.slots ? b.weeks.map(w => `<h3>Woche ${w.w}${w.events.length ? ` <span class="muted small">· ${esc(w.events.join(', '))}</span>` : ''}</h3>${w.trainings.map((t, i) => `<div class="card"><div class="row"><b>Training ${i + 1}</b><button class="btn sm pri" data-a="fromRtp" data-s="${st.id}" data-b2="${b.nr}" data-w="${w.w}" data-i="${i}">Training erstellen</button></div>
       ${st.slots.map(s => t[s.key] ? `<div class="slot"><span class="dot" style="background:${TYPES[slotType(s.label)][1]}"></span><span class="muted small">${esc(s.label)} (${esc(s.dur)})</span><br>${s.label === 'Athletik' ? esc(t[s.key]) : `<a href="#${kid('/lib/x/' + encodeURIComponent(norm(t[s.key])))}">${esc(t[s.key])}</a>`}</div>` : '').join('')}</div>`).join('')}`).join('')
-    : `<div class="card"><b>Training erstellen</b><p class="small muted">Für diese Stufe gibt der RTP Schwerpunkte und Athletik vor, aber keine einzelnen Trainings. Wähle die Trainingsnummer im Block – die App baut eine Vorlage mit passender Athletik-Einheit.</p>
+    : `<div class="card"><b>Training erstellen</b><p class="small muted">Für diese Stufe gibt der Plan Schwerpunkte und Athletik vor, aber keine einzelnen Trainings. Wähle die Trainingsnummer im Block – die App baut eine Vorlage mit passender Athletik-Einheit.</p>
       <div class="chips">${Array.from({ length: 12 }, (_, i) => `<button class="chip" data-a="fromRtp" data-s="${st.id}" data-b2="${b.nr}" data-w="0" data-i="${i}">${i + 1}</button>`).join('')}</div></div>`;
   const trains = `<h2>Trainings</h2><button class="btn pri block" data-a="planOpen" data-s="${st.id}" data-b2="${b.nr}" data-team="${esc((S.flow && S.flow.team) || '')}" data-auto="1">Ganzen Block mit Datum planen</button>${weeks}`;
   const ath = b.athletik ? `<h2>Athletik</h2><div class="card">${b.athletik.ziele.map(z => `<p class="small">${z.faktor ? `<b>${esc(z.faktor)}:</b> ` : '<b>Ziel:</b> '}${esc(z.text)}</p>`).join('')}</div>
@@ -1061,7 +1061,7 @@ function viewSeason() {
     <div class="grid2"><label>Saisonstart${(s.starts || {})[seasonYear()] ? ' (eigenes Datum)' : ' (Vorgabe 1. Mai)'}<input type="date" data-b="s:startOwn" data-r="1" value="${esc(s.start)}"></label>${tm ? '<span></span>' : `<label>Startzeit<input type="time" data-b="s:time" value="${esc(s.time || '')}"></label>`}</div>
     ${tm ? `<div class="small muted">Trainingszeiten von ${esc(tm.name)}</div><p class="nomargin">${teamSessions(tm).map(x => esc(sessSummary(tm, x))).join('<br>') || 'Noch keine Trainingszeit.'}</p><p class="small"><a href="#${kid('/team/' + tm.id + '/edit')}">Trainingszeiten bearbeiten</a></p>` : `<div class="small muted">Trainingstage</div><div class="chips">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="chip ${s.days.includes(d) ? 'sel' : ''}" data-a="sDay" data-k="${d}">${WD[d]}</button>`).join('')}</div>`}
     <p class="small muted">Der RTP geht von ${st.perWeek} Training(s) pro Woche à ${st.minutes} Min. aus. Einzelne Ferienwochen markierst du unten mit «Ferien», längere Ferien trägst du in der Ferienliste ein – ${st.slots ? 'die RTP-Wochen verschieben sich dann automatisch.' : 'in diesen Wochen werden keine Trainings geplant.'} Freie Einheiten legst du mit «+» an.</p>${ferLink}
-    ${flow ? '' : `<button class="btn block" data-a="planOpen" data-team="${esc(tf)}" data-s="${esc(s.stage)}" data-mode="season">Ganzen Block planen</button>`}</details>`;
+    ${flow ? '' : `<button class="btn block" data-a="planOpen" data-team="${esc(tf)}" data-s="${esc(s.stage)}" data-mode="season">Block planen</button>`}</details>`;
   return trTop('season') + `<p class="small muted nomargin">Saison ${seasonLabel(y)} · ${all.filter(inWin).length} Trainings${tm ? ' · ' + esc(tm.name) : ''}</p>${panel}
   ${rows.map(r => `<div class="card week ${r.key === today ? 'now' : ''} ${r.hol ? 'hol' : ''}" ${r.b ? `style="--c:${efColor(r.b.main.ef)}"` : ''} id="w${r.key}">
     <div class="row"><span><b>${dm(r.mon)}–${dm(addDays(r.mon, 6))}</b> ${r.key === today ? nowChip : ''}</span>${r.holF && !r.holW ? `<a class="btn sm pri" href="#${kid('/ferien')}" aria-label="Ferien aus der Ferienliste, Übersicht öffnen">🏖 Ferienliste ›</a>` : `<button class="btn sm ${r.hol ? 'pri' : ''}" data-a="sHol" data-k="${r.key}">${r.hol ? 'Ferien ✓' : 'Ferien'}</button>`}</div>
@@ -1078,7 +1078,7 @@ function seasonCreate(st, b, w, idx, date, sess, tm) {   // sess = Einheit, auf 
   if (tm) applyTeam(t, tm, sess, true); else if (sess && sess.time) t.start = sess.time; save(); return t;
 }
 
-// ---------- Ablauf: Ganzen Block planen ----------
+// ---------- Ablauf: Block planen ----------
 // S.plan = { team, stage, block, mode: 'season' (nach Saisonplan) | 'own' (eigener Start), start, days, time } – die Vorgaben stehen auch in der Adresse (tm, st, bl, md), die Herkunft in o
 function openPlan(o) { S.plan = { team: o.team || '', stage: o.stage || '', block: +o.block || 0, mode: o.mode || 'season', start: '', days: null, time: null }; go(kid('/plan', { tm: o.team, st: o.stage, bl: o.block ? String(o.block) : '', md: o.mode })); }
 function planInfo(P) {   // wo der Saisonplan den Block vorsieht
@@ -1210,7 +1210,7 @@ function viewPlan() {
     ${c.hol && !c.range ? `<p class="small muted">${c.hol} Ferienwoche${c.hol > 1 ? 'n' : ''} der Saison ${c.hol > 1 ? 'werden' : 'wird'} übersprungen.</p>` : ''}
     ${c.holSess && !c.range ? `<p class="small muted">${pl(c.holSess, 'Termin entfällt', 'Termine entfallen')} wegen Ferien (Ferienliste).</p>` : ''}
     ${c.items.length ? `<details><summary class="small">Alle Termine</summary>${c.items.map(x => `<div class="small">${fmtDate(x.date)}${x.sess.time ? ' · ' + x.sess.time : ''} · ${x.w ? 'Woche ' + x.w.w + ' · ' : ''}Training ${x.idx + 1}</div>`).join('')}</details><button class="btn pri block" data-a="planGo">${pl(c.items.length, 'Training', 'Trainings')} anlegen</button>` : ''}</div>` : '';
-  return head('Ganzen Block planen', null, '', esc(who), ctxBar('plan', n)) + `<div class="card"><h3 class="nomargin">1 · Mannschaft und Block</h3>
+  return head('Block planen', null, '', esc(who), ctxBar('plan', n)) + `<div class="card"><h3 class="nomargin">1 · Mannschaft und Block</h3>
     <label>Mannschaft<select data-b="p:team" data-r="1">${opt('', 'Ohne Mannschaft', P.team)}${DB.teams.map(x => opt(x.id, x.name, P.team)).join('')}</select></label>
     <label>Stufe<select data-b="p:stage" data-r="1">${stageOpts(P.stage)}</select></label>
     <label>Block<select data-b="p:block" data-r="1">${opt('', '– Block wählen –', P.block ? String(P.block) : '')}${st.blocks.map(b => opt(String(b.nr), `Block ${b.nr} · ${b.main.sp || b.main.ef} (${b.monat || b.phase})`, String(P.block))).join('')}</select></label></div>
@@ -1256,8 +1256,8 @@ function viewTeam(id) {
   const card = t => `<a class="card tcard ${t.date && t.date < today ? 'past' : ''} ${reflDone(t) ? 'done' : ''}" href="#${kid('/t/' + t.id)}"><div class="row"><b>${tIco(t)}${esc(t.title || 'Ohne Titel')}</b><span class="muted">${tMin(t)}</span></div><div class="muted small">${metaLine(t, false)}</div>${reflTag(t)}<div class="bar">${t.items.map(i => `<i style="flex:${+i.min || 1};background:${(TYPES[i.type] || TYPES.sonst)[1]}"></i>`).join('')}</div></a>`;
   return head(tm.name, '/teams', `<a class="btn" href="#${kid('/team/' + tm.id + '/edit')}">Bearbeiten</a>`, esc((stageById(tm.stage) || {}).name || '')) + doneBar('/team/' + tm.id) + `
   <div class="card item" style="--c:${esc(tm.color)}"><div class="small muted">Trainingszeiten (Vorgaben für neue Trainings)</div>${sessLines(tm)}</div>
-  <div class="row wrap"><button class="btn pri" data-a="newT" data-team="${tm.id}">+ Training hinzufügen</button><button class="btn" data-a="matchNew" data-team="${tm.id}">+ Wettkampf</button><button class="btn" data-a="teamSeason" data-k="${tm.id}">Saison planen</button><button class="btn" data-a="planOpen" data-team="${tm.id}" data-mode="season">Ganzen Block planen</button><button class="btn" data-a="calTeam" data-k="${tm.id}">Kalender</button><a class="btn" href="#${kid('/ferien')}">🏖 Ferien</a>${canShareTeam(tm) ? `<button class="btn" data-a="teamShare" data-k="${tm.id}">Mannschaft teilen</button>` : ''}</div>
-  ${spCard(tm)}${memCard(tm)}${playersCard(tm)}${awSection(tm)}${rbCard(tm)}<h2>Kommende Trainings (${up.length})</h2>${up.map(card).join('') || '<p class="muted">Noch nichts geplant. Tippe auf «Training hinzufügen», «Saison planen» oder «Ganzen Block planen».</p>'}
+  <div class="small muted">Einzeln</div><div class="row wrap"><button class="btn pri" data-a="newT" data-team="${tm.id}">+ Training</button><button class="btn" data-a="matchNew" data-team="${tm.id}">+ Wettkampf</button></div><div class="small muted" style="margin-top:10px">Mehrere Trainings auf einmal</div><div class="row wrap"><button class="btn" data-a="teamSeason" data-k="${tm.id}">Saison planen</button><button class="btn" data-a="planOpen" data-team="${tm.id}" data-mode="season">Block planen</button></div><div class="row wrap" style="margin-top:10px"><button class="btn" data-a="calTeam" data-k="${tm.id}">Kalender</button><a class="btn" href="#${kid('/ferien')}">🏖 Ferien</a>${canShareTeam(tm) ? `<button class="btn" data-a="teamShare" data-k="${tm.id}">Mannschaft teilen</button>` : ''}</div>
+  ${spCard(tm)}${memCard(tm)}${playersCard(tm)}${awSection(tm)}${rbCard(tm)}<h2>Kommende Trainings (${up.length})</h2>${up.map(card).join('') || '<p class="muted">Noch nichts geplant. Tippe auf «+ Training», «Block planen» oder «Saison planen».</p>'}
   ${past.length ? `<details><summary>Vergangene Trainings (${past.length})</summary>${past.map(card).join('')}</details>` : ''}`;
 }
 function viewTeamForm(id) {
@@ -1267,7 +1267,7 @@ function viewTeamForm(id) {
   const f = S.mf, n = tm ? teamTrainings(tm).length : 0;
   return head(tm ? 'Mannschaft bearbeiten' : 'Neue Mannschaft', tm ? '/team/' + tm.id : '/teams', '', tm ? esc(tm.name) : 'Name, Stufe und Vorgaben festlegen') + `<div class="card">
     <label>Name<input data-b="m:name" value="${esc(f.name)}" placeholder="z.B. D2-Junioren"></label>
-    <label>Stufe (RTP)<select data-b="m:stage" data-r="1">${stageOpts(f.stage)}</select></label>
+    <label>Stufe<select data-b="m:stage" data-r="1">${stageOpts(f.stage)}</select></label>
     <div class="small muted" style="margin-top:10px">Farbe</div><div class="chips">${TEAM_COLORS.map(c => `<button class="chip swatch ${f.color === c ? 'sel' : ''}" style="--c:${c};background:${c}" data-a="mColor" data-k="${c}" aria-label="Farbe ${c}"></button>`).join('')}</div>
     <label>Ort / Halle (Standard)<input data-b="m:ort" value="${esc(f.ort)}" placeholder="Halle"></label>
     <div class="small muted" style="margin-top:14px"><b>Trainingszeiten</b> – jede Einheit der Woche mit eigenem Tag, Start, Dauer und Ort</div>
@@ -1342,7 +1342,7 @@ function awSection(tm) {
       ${pl.map(p => { const n = rec.filter(t => attOf(t)[p.id]).length; return `<tr><th>${esc(pName(p))}</th><td class="tot">${rec.length ? n + '/' + rec.length + ' · ' + Math.round(100 * n / rec.length) + '%' : '–'}</td>${ts.map(t => attCount(t, tm) ? `<td class="${attOf(t)[p.id] ? 'y' : 'n'}">${attOf(t)[p.id] ? '✓' : '·'}</td>` : '<td class="x">–</td>').join('')}</tr>`; }).join('')}</tbody></table></div>
       <p class="small muted">${ts.length} Training${ts.length === 1 ? '' : 's'} im Zeitraum, bei ${rec.length} ist die Anwesenheit erfasst («–» = nicht erfasst, zählt nicht mit). Tippe auf ein Datum, um die Anwesenheit zu bearbeiten.</p>` : '<p class="small muted">In diesem Zeitraum gibt es keine Trainings dieser Mannschaft.</p>'}
     <div class="col"><button class="btn pri" data-a="awExport" data-tm="${esc(tm.id)}" data-k="awk">AWK für J+S exportieren (CSV)</button><button class="btn" data-a="awExport" data-tm="${esc(tm.id)}" data-k="act">Aktivitäten exportieren (CSV)</button></div>
-    <p class="small muted">Für die Abrechnung bei Jugend+Sport (Import in die NDS). Die AWK-Datei enthält Namen statt J+S-Nummern, die du vor dem Import mit «Suchen und Ersetzen» austauschst. Vor dem Download siehst du, was auffällt.</p>`;
+    <p class="small muted">Für die Abrechnung bei Jugend+Sport (Import in die NDS, Nationale Datenbank Sport). Die AWK-Datei enthält Namen statt J+S-Nummern, die du vor dem Import mit «Suchen und Ersetzen» austauschst. Vor dem Download siehst du, was auffällt.</p>`;
   return `<details class="card tsec" data-k="aw" ${S.tsec.has('aw') ? 'open' : ''}><summary><b>Anwesenheit / J+S</b></summary>${body}</details>`;
 }
 
@@ -1519,9 +1519,9 @@ function rbCard(tm) {
   const ts = teamTrainings(tm).filter(reflDone).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (+b.refl.at || 0) - (+a.refl.at || 0)), last = ts.slice(0, 5), rec = ts.filter(t => !isMatch(t)).slice(0, 10);
   const freq = s => { const v = rec.map(t => +t.refl[s.k]).filter(n => n >= 1 && n <= 5); if (v.length < 3) return ''; const lo = v.filter(n => n <= 2).length, hi = v.filter(n => n >= 4).length, m = v.length - lo - hi, h = v.length / 2; const w = lo > h ? s.lo : hi > h ? s.hi : m > h ? s.mid : ''; return w ? `${s.s} meist ${w}` : ''; };
   const g = [0, 1, 2].map(i => [i, rec.filter(t => t.refl.goal === i).length]).filter(x => x[1]), ml = mScore(ts.filter(isMatch).flatMap(mGames)), fl = [ml.n ? `Wettkämpfe: ${ml.s} S · ${ml.u} U · ${ml.v} N, Tore ${ml.gf}:${ml.ga}` : '', ...RF_SC.map(freq), g.length ? 'Ziel erreicht: ' + g.reverse().map(([i, n]) => RF_GOAL[i] + ' ' + n + '×').join(' · ') : ''].filter(Boolean);
-  return `<details class="card tsec" data-k="rb" ${S.tsec.has('rb') ? 'open' : ''}><summary><b>Rückblick</b> <span class="muted small">${ts.length ? ts.length + (ts.length === 1 ? ' Reflexion' : ' Reflexionen') : 'noch keine Reflexion'}</span></summary>
+  return `<details class="card tsec" data-k="rb" ${S.tsec.has('rb') ? 'open' : ''}><summary><b>Reflexion</b> <span class="muted small">${ts.length ? ts.length + (ts.length === 1 ? ' Eintrag' : ' Einträge') : 'noch leer'}</span></summary>
     ${ts.length ? `${fl.length ? `<p class="small">${fl.map(esc).join('<br>')}</p>` : ''}${last.map(t => { const d = pd(t.date), r = t.refl, mt = isMatch(t), int = mt ? '' : reflScaleTxt(r, RF_SC[0]), ch = String(r.change || '').trim(); return `<a class="rbrow" href="#${kid('/t/' + t.id + '/end/2')}"><span class="small muted">${WD[d.getDay()]}, ${dm(d)}</span> ${[mt && '🏆 ' + (mResult(t) || 'Wettkampf'), [0, 1, 2].includes(r.goal) && 'Ziel: ' + RF_GOAL[r.goal], int && 'Intensität: ' + int].filter(Boolean).map(esc).join(' · ')}${ch ? `<div class="small">${mt ? 'Mitnehmen' : 'Ändern'}: ${esc(ch)}</div>` : ''}</a>`; }).join('')}`
-      : '<p class="small muted">Nach dem Hallenmodus («Training beenden») oder über «Reflexion» bei einem vergangenen Training. Hier siehst du dann die letzten fünf Rückblicke und was sich wiederholt.</p>'}</details>`;
+      : '<p class="small muted">Nach dem Hallenmodus («Training beenden») oder über «Reflexion» bei einem vergangenen Training. Hier siehst du dann die letzten fünf und was sich wiederholt.</p>'}</details>`;
 }
 
 // ---------- Wettkämpfe ----------
@@ -1776,7 +1776,7 @@ function doImport() {
 // Pro Mannschaft ein Raum auf dem Server (tools/supabase.sql). Der Inhalt wird auf dem Gerät mit AES-GCM verschlüsselt; der Schlüssel steht nur im Einladungslink (#j=Raum.Token.Schlüssel),
 // der Server sieht nur Chiffretext. Lokal: DB.spaces[teamId] = { id, t (eigenes Token), k (Schlüssel), role 'o'|'w'|'r', o/w/r (nur Besitzer: Token), ver, last, hash, del: { t: {trainingId: ms}, p: {playerId: ms} } }.
 // Raum-Inhalt (Klartext): { v: 1, team (mit players), trainings, season, custom, notes, del }. Zusammenführen: spMerge (rein lokal). Ohne SYNC_ON ist alles unsichtbar.
-const SP_BAD = 'Dieser Link ist ungültig oder wurde erneuert – bitte den Haupttrainer um einen neuen Link.';
+const SP_BAD = 'Dieser Link ist ungültig oder wurde erneuert – frag den Haupttrainer nach einem neuen Link.';
 const SP_PRUNE = 400 * 864e5;   // Löschmarkierungen älter als rund 13 Monate verfallen
 const SP_RANK = { F: 0, r: 1, w: 2, o: 3, A: 4 };
 const SP_ROLE = { o: 'Trainer', w: 'Assistenz', r: 'Nur lesen', A: 'Admin', F: 'Funktionär' };
@@ -1920,7 +1920,7 @@ async function spSyncCore(id) {
       const put = (await spRpc('space_put', { p_id: sp.id, p_t: sp.t, p_data: await spEnc(sp.k, mine), p_ver: row.ver }))[0];
       if (put && put.ok) { sp.ver = put.ver; sp.hash = await spHash(canon); sp.last = new Date().toISOString(); flush(); set('ok', '', changed); return true; }
     }
-    throw spErrObj('Gleichzeitige Änderungen – bitte später nochmals abgleichen');
+    throw spErrObj('Gleichzeitige Änderungen – gleiche später nochmals ab');
   } catch (e) { const x = spErr(e); set(x.state, x.msg); return false; }
 }
 async function spSyncInner(id) {   // Abgleich, danach Name melden und (Besitzer) Verpackungen für Admin/Funktionäre nachtragen
@@ -1944,7 +1944,7 @@ function spStatus(id) {
   const sp = spOf(id), st = SP.st[id] || {};
   const ago = () => { const m = Math.max(0, Math.round((Date.now() - Date.parse(sp.last)) / 6e4)); return m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : `vor ${Math.round(m / 1440)} Tg.`; };
   if (st.state === 'run') return 'Gleicht ab …';
-  if (st.state === 'bad') return 'Link ungültig oder erneuert – bitte den Haupttrainer um einen neuen Link.';
+  if (st.state === 'bad') return 'Link ungültig oder erneuert – frag den Haupttrainer nach einem neuen Link.';
   if (st.state === 'off' || st.state === 'err') return st.msg + (sp.last ? ` (zuletzt abgeglichen ${ago()})` : '');
   return sp.last ? 'Abgeglichen ' + ago() : 'Noch nicht abgeglichen';
 }
@@ -1978,7 +1978,7 @@ function roApply() {
 function spCard(tm) {
   if (!SYNC_ON) return '';
   const sp = spOf(tm.id), id = esc(tm.id);
-  if (!sp) return `<div class="card spcard"><b>🔄 Mit der Assistenz abgleichen</b><p class="small">Alle, die deinen Einladungslink haben, sehen dieselben Daten dieser Mannschaft – auch wenn jemand etwas ändert. Die Daten liegen verschlüsselt auf einem Server, der Server sieht keine Namen. Spielerliste, Anwesenheit und Reflexionen (auch Notizen zu Spielern) gehen mit.</p><button class="btn pri" data-a="spSetup" data-k="${id}">Mannschaftsraum einrichten</button></div>`;
+  if (!sp) return `<div class="card spcard"><b>🔄 Mit der Assistenz abgleichen</b><p class="small">Wer deinen Link hat, sieht dieselben Daten. Verschlüsselt, der Server sieht keine Namen. Spielerliste, Anwesenheit und Reflexionen gehen mit.</p><button class="btn pri" data-a="spSetup" data-k="${id}">Mannschaftsraum einrichten</button></div>`;
   const o = sp.role === 'o', full = o || sp.role === 'A';
   return `<div class="card spcard"><div class="row"><b>🔄 ${sp.via ? 'Raum des Vereins' : 'Abgleich im Mannschaftsraum'}</b><span class="chip">${esc(SP_ROLE[sp.role] || '')}</span></div><div class="small" data-spst="${id}">${esc(spStatus(tm.id))}</div>
     <div class="row wrap"><button class="btn" data-a="spNow" data-k="${id}">Jetzt abgleichen</button>${o ? `<button class="btn" data-a="spInvite" data-k="${id}" data-r="w">Assistenz einladen</button>` : sp.via ? '' : `<button class="btn" data-a="spLeave" data-k="${id}">Abgleich beenden</button>`}</div>
@@ -2034,7 +2034,7 @@ async function spJoinOpen(v) {
   } catch (e) { const x = spErr(e); spInfoModal('Mannschaftsraum beitreten', x.state === 'off' ? 'Keine Verbindung zum Server. Öffne den Link nochmals, wenn du Internet hast.' : x.msg); }
 }
 async function spJoinDo() {
-  const j = S.join; if (!j) return; if (!meName()) return toast('Bitte gib deinen Namen ein'); S.join = null; closeModal();
+  const j = S.join; if (!j) return; if (!meName()) return toast('Gib deinen Namen ein'); S.join = null; closeModal();
   const tid = j.rm.team.id, ex = spOf(tid); let created = null;
   await spLock(async () => {
     let tm = teamById(tid);
@@ -2046,7 +2046,7 @@ async function spJoinDo() {
     if (!ok && created) { DB.teams = DB.teams.filter(x => x !== created); delete DB.spaces[tid]; flush(); }
     else if (!ok && ex) { DB.spaces[tid] = ex; flush(); }
   });
-  if (teamById(tid) && spOf(tid)) { toast('Mannschaftsraum beigetreten'); go('/team/' + tid); } else toast('Beitritt fehlgeschlagen – bitte später nochmals versuchen');
+  if (teamById(tid) && spOf(tid)) { toast('Mannschaftsraum beigetreten'); go('/team/' + tid); } else toast('Beitritt fehlgeschlagen – versuche es später nochmals');
 }
 function spRenewDo(id) {   // Trainer: neuer Schlüssel und neue Verpackungen. Admin: Schlüssel bleibt (der Trainer behält seinen Zugang), nur die Links von Assistenz und Lesenden wechseln.
   return spLock(async () => {
@@ -2157,7 +2157,7 @@ const roleLine = () => { const n = meName(), r = curRole(); return { n, r: r ? R
 function roleBtn() {
   if (!SYNC_ON) return '';
   const { n, r } = roleLine();
-  return `<button class="rolebtn" data-a="roleOpen" aria-label="Name und Rolle: ${esc([n, r].filter(Boolean).join(', ') || 'noch nicht angegeben')}">${n || r ? `${n ? `<span class="rn">${esc(n)}</span>` : ''}${r ? `<span class="rr${n ? ' sep' : ''}">${esc(r)}</span>` : ''}` : '<span class="rr">Name angeben</span>'}</button>`;
+  return `<button class="rolebtn" data-a="roleOpen" aria-label="Name und Rolle: ${esc([n, r].filter(Boolean).join(', ') || 'noch nicht angegeben')}">${n || r ? `${n ? `<span class="rn">${esc(n)}</span>` : ''}${r ? `<span class="rr${n ? ' sep' : ''}">${esc(r)}</span>` : ''}` : '<span class="rr">Name angeben</span>'}<span class="rr" aria-hidden="true">✎</span></button>`;
 }
 const roleDesc = r => ({ A: 'Alle Mannschaften des Vereins ansehen und bearbeiten, Personen und Räume verwalten', F: 'Alle Mannschaften des Vereins ansehen, nichts ändern', T: 'Deine Mannschaften: ' + r.teams.map(t => t.name).join(', '), W: 'Assistenz in: ' + r.teams.map(t => t.name).join(', '), R: 'Nur lesen in: ' + r.teams.map(t => t.name).join(', ') })[r.k];
 function roleModal() {
@@ -2167,7 +2167,7 @@ function roleModal() {
     <p class="small muted">Der Name erscheint bei den anderen Personen deiner Mannschaften (verschlüsselt, nur für sie lesbar).</p>
     ${rs.length ? `<h3>Deine Rollen auf diesem Gerät</h3><div class="col">${rs.map(r => `<button class="btn rolepick${r.k === cur ? ' sel' : ''}" data-a="roleSet" data-k="${r.k}"><b>${ROLE_NAME[r.k]}${r.k === cur ? ' ✓' : ''}</b><span class="small">${esc(roleDesc(r))}</span></button>`).join('')}</div>${rs.length > 1 ? '<p class="small muted">Tippe auf eine Rolle, um zu wechseln.</p>' : ''}`
       : '<p class="small">Du hast noch keine Rolle: Lege eine Mannschaft an (Trainer), tritt mit einem Einladungslink bei (Assistenz) oder öffne den Link des Admins (Funktionär).</p>'}
-    ${CL.bad && DB.club ? `<div class="warnbox">${DB.club.role === 'F' ? 'Dein Funktionärs-Zugang gilt nicht mehr. Bitte den Admin um einen neuen Link.' : 'Dein Admin-Schlüssel wird vom Server nicht akzeptiert.'}</div>` : ''}
+    ${CL.bad && DB.club ? `<div class="warnbox">${DB.club.role === 'F' ? 'Dein Funktionärs-Zugang gilt nicht mehr. Frag den Admin nach einem neuen Link.' : 'Dein Admin-Schlüssel wird vom Server nicht akzeptiert.'}</div>` : ''}
     <div class="row"><button class="btn pri" data-a="roleDone">Fertig</button></div>`);
 }
 
@@ -2322,7 +2322,7 @@ async function funcJoinOpen(v) {
   if (!SYNC_ON) return spInfoModal('Als Funktionär beitreten', 'Abgleich ist in dieser App noch nicht eingerichtet.');
   const [t, p] = String(v).split('.');
   let priv = null; try { priv = jwkClean(JSON.parse(td.decode(unb64u(p || '')))); } catch (e) { /* ungültig */ }
-  if (!t || !/^[\w-]+$/.test(t) || !priv || !priv.d || !priv.x || !priv.y) return spInfoModal('Als Funktionär beitreten', 'Dieser Link ist ungültig. Bitte den Admin um einen neuen Link.');
+  if (!t || !/^[\w-]+$/.test(t) || !priv || !priv.d || !priv.x || !priv.y) return spInfoModal('Als Funktionär beitreten', 'Dieser Link ist ungültig. Frag den Admin nach einem neuen Link.');
   if (DB.club && DB.club.role === 'A') return spInfoModal('Als Funktionär beitreten', 'Dieses Gerät ist als Admin eingerichtet. Öffne den Funktionärs-Link auf einem anderen Gerät.');
   try {
     await spRpc('space_list', { p_t: t });
@@ -2330,11 +2330,11 @@ async function funcJoinOpen(v) {
     modal(`<h2>Als Funktionär beitreten</h2><ul class="small"><li>Du siehst danach <b>alle Mannschaften des Vereins</b> – mit Trainings, Anwesenheit und Namen.</li><li>Du kannst <b>nichts ändern</b>.</li></ul>${DB.club ? '<p class="small warn">Dieses Gerät hatte schon einen Funktionärs-Zugang. Er wird ersetzt.</p>' : ''}
       <label>Dein Name<input data-b="me:name" value="${esc(meGet().name)}" maxlength="40" placeholder="z. B. Sämi L." autocomplete="off"></label><p class="small muted">Der Admin sieht den Namen in der Personenliste.</p>
       <div class="row wrap"><button class="btn pri" data-a="funcJoinOk">Beitreten</button><button class="btn" data-a="close">Abbrechen</button></div>`);
-  } catch (e) { const x = spErr(e); spInfoModal('Als Funktionär beitreten', x.state === 'off' ? 'Keine Verbindung zum Server. Öffne den Link nochmals, wenn du Internet hast.' : 'Dieser Link ist ungültig oder wurde erneuert. Bitte den Admin um einen neuen Link.'); }
+  } catch (e) { const x = spErr(e); spInfoModal('Als Funktionär beitreten', x.state === 'off' ? 'Keine Verbindung zum Server. Öffne den Link nochmals, wenn du Internet hast.' : 'Dieser Link ist ungültig oder wurde erneuert. Frag den Admin nach einem neuen Link.'); }
 }
 async function funcJoinDo() {
   const j = S.fjoin; if (!j) return;
-  if (!meName()) return toast('Bitte gib deinen Namen ein');
+  if (!meName()) return toast('Gib deinen Namen ein');
   S.fjoin = null; closeModal();
   viaDropAll(); DB.club = { role: 'F', t: j.t, priv: j.priv }; DB.activeRole = 'F'; CL.at = 0; CL.bad = false; wrapKeys.clear(); applyRole(); flush(); goR('/'); toast('Du bist jetzt Funktionär');
   SP.viaAt = 0; clubPing(true); viaRefresh().then(() => spAuto());
@@ -2387,7 +2387,7 @@ function clubBanner() {
   const c = DB.club; let html = '';
   if (!c) return;
   if (c.role === 'A' && !c.saved) html = '<div class="card warnbox clubwarn"><b>⚠ Admin-Schlüssel noch nicht gesichert.</b> Ohne Sicherung verlierst du den Zugang zu allen Räumen, wenn dieses Gerät ausfällt. <button class="btn sm" data-a="admBackup">Jetzt sichern</button></div>';
-  else if (CL.bad) html = `<div class="card warnbox clubwarn">${c.role === 'F' ? 'Dein Funktionärs-Zugang gilt nicht mehr. Bitte den Admin um einen neuen Link.' : 'Der Server akzeptiert deinen Admin-Schlüssel nicht.'}</div>`;
+  else if (CL.bad) html = `<div class="card warnbox clubwarn">${c.role === 'F' ? 'Dein Funktionärs-Zugang gilt nicht mehr. Frag den Admin nach einem neuen Link.' : 'Der Server akzeptiert deinen Admin-Schlüssel nicht.'}</div>`;
   if (!html) return;
   const h = $('#app header.top'); if (h) h.insertAdjacentHTML('afterend', html); else $('#app').insertAdjacentHTML('afterbegin', html);
 }
@@ -2417,11 +2417,11 @@ function roleHooks(p) {   // nach jedem Zeichnen: Personenliste, Admin-Übersich
 
 // ---------- Router ----------
 const NEWV = () => head('Neues Training', '/', '', 'Für wen und wie möchtest du starten?') + `<div class="card"><div class="grid2"><label>Mannschaft<select data-b="f:team">${opt('', 'Keine', S.seed.team)}${DB.teams.map(x => opt(x.id, x.name, S.seed.team)).join('')}</select></label><label>Datum (optional)<input type="date" data-b="f:date" value="${esc(S.seed.date)}"></label></div><p class="small muted nomargin">${DB.teams.length ? 'Stufe und – passend zum Wochentag des Datums – Startzeit, Dauer und Ort werden von der Mannschaft übernommen.' : 'Du hast noch keine Mannschaft – <a href="#/teams">Mannschaft anlegen</a>.'}</p></div><div class="col">
-  <button class="card choice" data-a="flow" data-k="rtp"><b>📋 Aus dem RTP</b><span class="small muted">Du wählst Stufe, Block und Training (2 Schritte). Das Training enthält gleich alle Blöcke des RTP.</span></button>
+  <button class="card choice" data-a="flow" data-k="rtp"><b>📋 Aus dem Plan</b><span class="small muted">Du wählst Stufe, Block und Training (2 Schritte). Das Training enthält gleich alle Blöcke des Plans.</span></button>
   <button class="card choice" data-a="flow" data-k="season"><b>📅 Über die Saisonplanung</b><span class="small muted">Du siehst den Wochenplan und legst Trainings direkt auf einen Tag.</span></button>
   <button class="card choice" data-a="flow" data-k="blank"><b>✏️ Leeres Training</b><span class="small muted">Ohne Vorlage: du fügst Blöcke selbst hinzu, auch aus der Bibliothek.</span></button>
-  <button class="card choice" data-a="flow" data-k="match"><b>🏆 Wettkampf</b><span class="small muted">Spiel oder Turnier mit Gegner und Ziel – für die Anwesenheit (AWK) und die Reflexion, ohne Übungen.</span></button></div>`;
-const NAV = [['/', 'Trainings', '📋'], ['/teams', 'Teams', '👥'], ['/lib', 'Bibliothek', '📚'], ['/rtp', 'RTP', '🗺️'], ['/more', 'Mehr', '⋯']];
+  <button class="card choice" data-a="flow" data-k="match"><b>🏆 Wettkampf</b><span class="small muted">Spiel oder Turnier mit Gegner und Ziel – für die Anwesenheitskontrolle (AWK) und die Reflexion, ohne Übungen.</span></button></div>`;
+const NAV = [['/', 'Trainings', '📋'], ['/teams', 'Teams', '👥'], ['/lib', 'Bibliothek', '📚'], ['/rtp', 'Pläne', '🗺️'], ['/more', 'Mehr', '⋯']];
 function render() {
   const h = location.hash.slice(1) || '/';
   if (h.startsWith('i=')) { unpack(h.slice(2)).then(importData).catch(() => toast('Link konnte nicht gelesen werden')); history.replaceState(null, '', location.pathname + '#/'); return render(); }
@@ -2479,6 +2479,8 @@ function render() {
   if (S.slide) { const k = S.slide, el = $('#app'); S.slide = null; el.classList.remove('sl-n', 'sl-p'); void el.offsetWidth; el.classList.add('sl-' + k); setTimeout(() => el.classList.remove('sl-' + k), 450); }   // kurze Wechsel-Animation beim Blättern zwischen Trainings
   const cb = $('.crumbs'); if (cb) cb.scrollLeft = cb.scrollWidth;   // Brotkrumen: bei Platzmangel die aktuelle Seite (rechts) sichtbar machen
   $('#nav').innerHTML = NAV.map(([k, l, i]) => `<a href="#${k}" class="${tab === k ? 'on' : ''}" ${tab === k ? 'aria-current="page"' : ''}><span>${i}</span>${l}</a>`).join('');
+  if (run && !render.wasRun && S.run && S.run.i === 0 && !S.run.started) scrollTo(0, 0);   // Hallenmodus frisch geöffnet: Titel, Timer und Start oben, nicht auf der Scrollposition der Trainingsseite
+  render.wasRun = run;
   if (render.last !== r.path.split('/').slice(0, 3).join('/')) scrollTo(0, 0);
   render.last = r.path.split('/').slice(0, 3).join('/');
   hdrH(); const sc = $('.top .chips.one .sel'); if (sc) sc.parentNode.scrollLeft = Math.max(0, sc.offsetLeft - 24);   // gewählte Mannschaft im Filter sichtbar
@@ -2521,7 +2523,7 @@ const A = {
   ferSave() {
     const F = S.fer; if (!F) return; const err = m => { const e = $('#ferErr'); if (e) e.textContent = m; };
     const name = String(F.name || '').trim().slice(0, 40), real = s => ISO.test(s || '') && iso(pd(s)) === s;
-    if (!real(F.von) || !real(F.bis)) return err('Bitte trage «Von» und «Bis» als Datum ein.');
+    if (!real(F.von) || !real(F.bis)) return err('Trage «Von» und «Bis» als Datum ein.');
     if (F.bis < F.von) return err('«Bis» liegt vor «Von».');
     const sel = ferTeams().filter(tm => F.tms.includes(tm.id)), none = !!F.none && curRole() !== 'F';
     if (!sel.length && !none) return err('Wähle mindestens eine Mannschaft.');
@@ -2553,13 +2555,13 @@ const A = {
   mDelS(el) { S.mf.sessions = S.mf.sessions.filter(x => x.id !== el.dataset.id); render(); },
   teamSeason(el) { render.seasonScrolled = false; go(kid('/season')); },
   saveTeam() {
-    const f = S.mf, name = f.name.trim(); if (!name) return toast('Bitte einen Namen eingeben');
+    const f = S.mf, name = f.name.trim(); if (!name) return toast('Gib einen Namen ein');
     if (DB.teams.some(x => x.id !== f.id && x.name.trim().toLowerCase() === name.toLowerCase())) return toast('Diese Mannschaft gibt es schon');
     const vals = { name, stage: f.stage, color: f.color, ort: f.ort.trim(), sessions: f.sessions.map(x => ({ id: x.id, wd: +x.wd, time: x.time || '', min: +x.min || 0, ort: String(x.ort || '').trim() })) }; let tm;
     if (f.id) { tm = teamById(f.id); const mine = teamTrainings(tm); Object.assign(tm, vals); mine.forEach(t => setTeam(t, tm)); }
     else { tm = { id: uid(), ...vals }; DB.teams.push(tm); }
     mirrorLegacy(tm); tm.u = Date.now();
-    S.mf = null; save(); done(f.id ? `Mannschaft «${name}» gespeichert.` : `Mannschaft «${name}» angelegt – plane jetzt das erste Training.`, `/team/${tm.id}`);
+    S.mf = null; save(); done((f.id ? `Mannschaft «${name}» gespeichert.` : `Mannschaft «${name}» angelegt – plane jetzt das erste Training.`) + (vals.sessions.some(x => !x.time) ? ' Tipp: Trage über «Bearbeiten» noch die Startzeit ein, dann ist sie in jedem neuen Training schon ausgefüllt.' : ''), `/team/${tm.id}`);
   },
   delTeam(el) {
     const tm = teamById(el.dataset.id), n = teamTrainings(tm).length;
@@ -2583,7 +2585,7 @@ const A = {
   dupI(el) { const t = curT(), i = t.items.findIndex(x => x.id === el.dataset.id); t.items.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(t.items[i])), id: uid() }); touch(t); render(); },
   addG() { const t = curT(); S.pick = t.id; S.lib.kind = 'goalie'; S.lib.stage = t.stage; S.lib.sp = ''; go(kid('/lib', { pk: 1 })); },
   pick() { const t = curT(); S.pick = t.id; S.lib.stage = t.stage; if (S.lib.kind === 'goalie') S.lib.kind = ''; go(kid('/lib', { pk: 1 })); },
-  dupT() { const t = curT(), c = JSON.parse(JSON.stringify(t)); c.id = uid(); delete c.att; delete c.refl; delete c.reflSeen; delete c.reflSeenM; c.title += ' (Kopie)'; c.items.forEach(i => i.id = uid()); c.updated = Date.now(); DB.trainings.push(c); save(); toast('Dupliziert'); go(sib(`/t/${c.id}`)); },
+  dupT() { const t = curT(), c = JSON.parse(JSON.stringify(t)); c.id = uid(); delete c.att; delete c.refl; delete c.reflSeen; delete c.reflSeenM; c.title += ' (Kopie)'; c.items.forEach(i => i.id = uid()); c.updated = Date.now(); DB.trainings.push(c); save(); toast('Training dupliziert'); go(sib(`/t/${c.id}`)); },
   delT() { const t = curT(), r = route(); removeTrainings([t]); goR(parentOf(r)); },
   toastAct() { const fn = toast.fn; toast.fn = null; $('#toast').className = ''; fn && fn(); },
   teamF(el) { S.team = el.dataset.k; render.seasonScrolled = false; render(); },
@@ -2598,7 +2600,7 @@ const A = {
   },
   grpDel(el) { closeModal(); removeTrainings(DB.trainings.filter(t => grpKey(t) === el.dataset.k)); render(); },
   grpSel(el) { closeModal(); S.sel = new Set(DB.trainings.filter(t => grpKey(t) === el.dataset.k).map(t => t.id)); render(); },
-  grpShift(el) { closeModal(); DB.trainings.forEach(t => { if (grpKey(t) === el.dataset.k && t.date) { t.date = iso(addDays(pd(t.date), +el.dataset.d)); t.updated = Date.now(); } }); save(); toast('Verschoben'); render(); },
+  grpShift(el) { closeModal(); DB.trainings.forEach(t => { if (grpKey(t) === el.dataset.k && t.date) { t.date = iso(addDays(pd(t.date), +el.dataset.d)); t.updated = Date.now(); } }); save(); toast('Trainings verschoben'); render(); },
   sBlock(el) { openPlan({ team: S.team, stage: seasonCfg().stage, block: el.dataset.k, mode: 'season' }); },
   planOpen(el) { const d = el.dataset; let team = d.team || ''; if (!team && d.auto) { const l = DB.teams.filter(x => x.stage === d.s); if (l.length === 1) team = l[0].id; } openPlan({ team, stage: d.s || (teamById(team) || {}).stage || '', block: d.b2, mode: d.mode || (d.b2 ? 'season' : 'own') }); },
   planMode(el) { const P = S.plan; P.mode = el.dataset.k; if (P.mode === 'own' && !P.start) P.start = iso(new Date()); render(); },
@@ -2626,7 +2628,7 @@ const A = {
   plEdit(el) { const tm = teamById(el.dataset.tm), p = playersOf(tm).find(x => x.id === el.dataset.id); if (!p) return; S.pf = { tm: tm.id, ...p, name: plName(p) }; playerModal(); },
   plSave() {
     const f = S.pf, tm = teamById(f.tm); if (!tm) return;
-    if (!plName(f)) return toast('Bitte einen Namen eingeben');
+    if (!plName(f)) return toast('Gib einen Namen ein');
     const p = cleanPlayer({ ...f, u: Date.now() }), k = nameKey(p);
     if (k && playersOf(tm).some(x => x.id !== p.id && nameKey(x) === k)) { f.err = DUP_HINT; return playerModal(); }
     f.err = ''; tm.players = playersOf(tm); const i = tm.players.findIndex(x => x.id === p.id);
@@ -2672,7 +2674,7 @@ const A = {
   spSetup(el) {
     if (!meName()) return askName(() => A.spSetup(el));
     const id = el.dataset.k; el.disabled = true; toast('Raum wird eingerichtet …');
-    spSetup(id).then(ok => { render(); if (ok) spInviteModal(id, 'w'); }).catch(e => { el.disabled = false; const x = spErr(e); toast(x.state === 'off' ? 'Keine Verbindung zum Server – bitte mit Internet nochmals versuchen.' : x.msg); });
+    spSetup(id).then(ok => { render(); if (ok) spInviteModal(id, 'w'); }).catch(e => { el.disabled = false; const x = spErr(e); toast(x.state === 'off' ? 'Keine Verbindung zum Server – versuche es mit Internet nochmals.' : x.msg); });
   },
   spNow(el) { const id = el.dataset.k; SP.st[id] = { state: 'run' }; spPaint(); spSync(id); },
   spInvite(el) { spInviteModal(el.dataset.k, el.dataset.r === 'r' ? 'r' : 'w'); },
@@ -2704,7 +2706,7 @@ const A = {
     const v = (($('#joinLink') || {}).value || '').trim(), m = v.match(/(\S*)#j=([\w.-]+)/);
     if (!v) return toast('Füge zuerst den Link ein');
     const bare = u => u.replace(/[?#].*$/, '').replace(/index\.html$/, '').replace(/\/+$/, '');
-    if (!m || (m[1] && bare(m[1]) !== bare(appUrl()))) return modal(`<h2>Das ist kein Einladungslink</h2><p class="small">Ein Einladungslink dieser App beginnt mit <b>${esc(appUrl())}</b> und enthält <b>#j=</b>. Öffne am besten direkt den Link, den dir dein Haupttrainer geschickt hat, oder bitte ihn um einen neuen.</p><button class="btn" data-a="close">Schliessen</button>`);
+    if (!m || (m[1] && bare(m[1]) !== bare(appUrl()))) return modal(`<h2>Das ist kein Einladungslink</h2><p class="small">Ein Einladungslink dieser App beginnt mit <b>${esc(appUrl())}</b> und enthält <b>#j=</b>. Öffne am besten direkt den Link, den dir dein Haupttrainer geschickt hat, oder frag ihn nach einem neuen.</p><button class="btn" data-a="close">Schliessen</button>`);
     spJoinOpen(m[2]);
   },
   wipe() {   // Bestätigung mit klarer Auflistung; gelöscht wird erst in wipeOk
@@ -2744,7 +2746,7 @@ const A = {
   cSpAll() { S.fx.allSp = !S.fx.allSp; render(); },
   saveC() {
     const f = S.form, fx = S.fx; if (!f) return;
-    const miss = exMissing(f); if (Object.keys(miss).length) { fx.bad = miss; render(); toast('Bitte fülle die rot markierten Pflichtfelder aus'); setTimeout(() => { const e = $('#app .bad'); if (e) e.scrollIntoView({ block: 'start' }); }, 30); return; }
+    const miss = exMissing(f); if (Object.keys(miss).length) { fx.bad = miss; render(); toast('Fülle die rot markierten Pflichtfelder aus'); setTimeout(() => { const e = $('#app .bad'); if (e) e.scrollIntoView({ block: 'start' }); }, 30); return; }
     const c = { ...f, name: String(f.name).trim(), min: +f.min || 10, stages: [...f.stages], efs: [...f.efs], sps: [...f.sps] };
     let tgt = c.id && DB.custom.find(x => x.id === c.id);
     if (tgt) { linkC(tgt); Object.assign(tgt, c); syncCustom(tgt); } else { c.id = c.id || uid(); c.u = Date.now(); DB.custom.push(c); tgt = c; }
@@ -2826,14 +2828,14 @@ Object.assign(A, {
     SP.viaAt = 0; spAuto();
   },
   nameOk() {
-    const v = String(($('#nameIn') || {}).value || '').replace(/\s+/g, ' ').trim(); if (!v) return toast('Bitte gib einen Namen ein');
+    const v = String(($('#nameIn') || {}).value || '').replace(/\s+/g, ' ').trim(); if (!v) return toast('Gib einen Namen ein');
     meGet().name = v.slice(0, 40); flush(); const cb = S.nameCb; S.nameCb = null; closeModal(); if (cb) cb(); else render();
   },
   clubSetup() {
-    const code = String((S.cs || {}).code || '').trim(); if (!code) return toast('Bitte gib den Einmal-Code ein');
+    const code = String((S.cs || {}).code || '').trim(); if (!code) return toast('Gib den Einmal-Code ein');
     if (!meName()) return askName(() => A.clubSetup(), 'Als Admin erscheinst du mit diesem Namen in der Personenliste des Vereins.');
     toast('Verein wird eingerichtet …');
-    clubSetupDo(code).then(() => { S.cs = null; clubPing(true); goR('/admin'); setTimeout(backupModal, 80); }).catch(e => { const x = spErr(e); toast(x.state === 'off' ? 'Keine Verbindung zum Server – bitte mit Internet nochmals versuchen.' : x.msg); });
+    clubSetupDo(code).then(() => { S.cs = null; clubPing(true); goR('/admin'); setTimeout(backupModal, 80); }).catch(e => { const x = spErr(e); toast(x.state === 'off' ? 'Keine Verbindung zum Server – versuche es mit Internet nochmals.' : x.msg); });
   },
   admBackup: backupModal,
   admBackupDl() { download(`unihockey-admin-schluessel-${iso(new Date())}.json`, backupObj()); S.bkDl = true; const b = $('[data-a=admBackupOk]'); if (b) b.disabled = false; toast('Datei heruntergeladen'); },
@@ -2853,7 +2855,7 @@ Object.assign(A, {
     const v = (($('#funcLink') || {}).value || '').trim(), m = v.match(/(\S*)#f=([\w.-]+)/);
     if (!v) return toast('Füge zuerst den Link ein');
     const bare = u => u.replace(/[?#].*$/, '').replace(/index\.html$/, '').replace(/\/+$/, '');
-    if (!m || (m[1] && bare(m[1]) !== bare(appUrl()))) return modal(`<h2>Das ist kein Funktionärs-Link</h2><p class="small">Ein Funktionärs-Link dieser App beginnt mit <b>${esc(appUrl())}</b> und enthält <b>#f=</b>. Bitte den Admin um einen neuen Link.</p><button class="btn" data-a="close">Schliessen</button>`);
+    if (!m || (m[1] && bare(m[1]) !== bare(appUrl()))) return modal(`<h2>Das ist kein Funktionärs-Link</h2><p class="small">Ein Funktionärs-Link dieser App beginnt mit <b>${esc(appUrl())}</b> und enthält <b>#f=</b>. Frag den Admin nach einem neuen Link.</p><button class="btn" data-a="close">Schliessen</button>`);
     funcJoinOpen(m[2]);
   },
   funcJoinOk: funcJoinDo,
@@ -2886,6 +2888,11 @@ Object.assign(A, {
   },
 });
 document.addEventListener('toggle', ev => { const c = ev.target.classList; if (!c) return; if (c.contains('rtpsum')) S.sumClosed = !ev.target.open; else if (c.contains('rfpl')) S.rfPl = ev.target.open; else if (c.contains('tsec')) ev.target.open ? S.tsec.add(ev.target.dataset.k) : S.tsec.delete(ev.target.dataset.k); else if (c.contains('expl')) ev.target.open ? S.expl.add(ev.target.dataset.k) : S.expl.delete(ev.target.dataset.k); }, true);
+document.addEventListener('keydown', ev => {   // Eingabetaste in einem Feld eines offenen Fensters = Hauptknopf des Fensters (z. B. «Speichern» bei einer neuen Person)
+  if (ev.key !== 'Enter' || ev.isComposing || !ev.target.closest || ev.target.tagName !== 'INPUT' || ['checkbox', 'radio', 'button', 'submit'].includes(ev.target.type)) return;
+  const sh = ev.target.closest('#modal .sheet'), b = sh && sh.querySelector('.btn.pri:not(:disabled)'); if (!b) return;
+  ev.preventDefault(); b.click();
+});
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]'); if (!el) return;
   const fn = A[el.dataset.a]; if (!fn) return;
